@@ -77,7 +77,7 @@ export const panKeys = {
   accountStatus: (accountID: string) => ['pan', 'accounts', accountID] as const,
   accountFiles: (accountID: string, directoryID: string, page: number) =>
     ['pan', 'accounts', accountID, 'files', directoryID, page] as const,
-  login: (provider: '115' | 'guangya' | 'pikpak', id: string) =>
+  login: (provider: '115' | 'guangya' | 'pikpak' | 'gdrive', id: string) =>
     ['pan', 'login', provider, id] as const
 }
 

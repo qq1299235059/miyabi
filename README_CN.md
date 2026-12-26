@@ -2,7 +2,7 @@
 
 一站式 Jav 管理平台。
 
-Miyabi 支持直接对接 115、光鸭、PikPak 和本地影片进行刮削、订阅，也可作为底层服务为 Emby / Jellyfin 提供支持。
+Miyabi 支持直接对接 115、光鸭、PikPak、Google Drive 和本地影片进行刮削、订阅，也可作为底层服务为 Emby / Jellyfin 提供支持。
 
 [Telegram Channel](https://t.me/miyabi_cn) | [English](README.md)
 
@@ -66,11 +66,29 @@ docker compose pull && docker compose up -d
 | `MIYABI_LISTEN`          | HTTP 监听地址                                          | `:8080`                                 |
 | `MIYABI_DATA_DIR`        | SQLite 与图片缓存目录                                  | 容器内为 `/app/data`，二进制为 `./data` |
 | `MIYABI_EMBY_DIR`        | STRM 与媒体导出目录（Emby / Jellyfin 共用）            | `$MIYABI_DATA_DIR/emby`                 |
+| `MIYABI_GDRIVE_CLIENT_ID` | Google Drive 使用的 Google Cloud OAuth 客户端 ID     | 空，无法登录 Google Drive               |
+| `MIYABI_GDRIVE_CLIENT_SECRET` | Google Cloud OAuth 客户端密钥。Web 应用客户端需要填写 | 空                                      |
+| `MIYABI_GDRIVE_REDIRECT_URI` | 与 Google Cloud 客户端上登记的回调地址完全一致       | 空，必须与客户端配置一致                 |
 
 部署在 nginx 等反向代理后面时，需将反向代理连接 Miyabi 时使用的 IP 填入 `MIYABI_TRUSTED_PROXIES`，以便正确识别客户端 IP。
 
 > [!NOTE]
 > Emby 与 Jellyfin 相关配置（STRM/元数据输出目录、服务器地址、API Key、媒体库路径等）及「Miyabi 对外服务地址」均在服务启动后通过 Web 界面「设置」→「输出目标」配置；对外服务地址留空时默认根据监听端口和局域网 IP 自动推导。默认输出目录为 `/app/data/emby`（宿主机 `/path/to/data/emby`），可同时挂载至 Emby 与 Jellyfin 容器作为媒体库。Emby / Jellyfin 设置中的「预热媒体信息」默认关闭，服务器部署拉取原始数据较慢时开启即可。
+
+## Google Drive
+
+Google Drive 可作为媒体库来源：登录账号、挂载目录、扫描并刮削盘内已有影片、播放，以及为 Emby / Jellyfin 导出 STRM。Google Drive 没有磁力离线下载，因此不会把它作为下载目标。
+
+本仓库不附带 Google OAuth 客户端，需要自行创建：
+
+1. 在 [Google Cloud Console](https://console.cloud.google.com/) 创建项目，并启用 **Google Drive API**。
+2. 配置 OAuth 同意屏幕。应用处于测试状态时，把要登录的 Google 账号加为测试用户。使用的权限是 `https://www.googleapis.com/auth/drive.readonly`（查看并下载云端硬盘文件）。该权限属于受限权限；若要向其他用户公开发布，需要通过 Google 验证。个人或测试使用可以保持测试模式。
+3. 创建类型为 **Web 应用** 的 OAuth 客户端。不要选 **电视和输入受限设备**：该设备流程会拒绝 `drive.readonly`。
+4. 添加授权重定向 URI，必须与 Miyabi 实际发送的地址完全一致，例如 `http://127.0.0.1:8080/api/pan/gdrive/oauth/callback`。如果用其他主机或端口打开 Miyabi，请登记那个地址。
+5. 设置 `MIYABI_GDRIVE_CLIENT_ID`、`MIYABI_GDRIVE_CLIENT_SECRET` 和 `MIYABI_GDRIVE_REDIRECT_URI`，然后重启 Miyabi。
+6. 在「设置 → 存储源」添加 Google Drive 源并登录。打开 Google 授权页（或扫描二维码）并同意授权，然后挂载存放影片的文件夹。
+
+私有文件没有可直接交给播放器的公开直链。播放和 STRM 会由 Miyabi 带上账号令牌转发，视频流量经过运行 Miyabi 的主机。列表会跳过 Google 文档、表格和快捷方式。共享云端硬盘会显示在根目录中。
 
 ## 常见问题
 

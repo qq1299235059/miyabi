@@ -57,7 +57,7 @@ func getRequest(router *gin.Engine, path string) *httptest.ResponseRecorder {
 }
 
 func TestLoginHandlersStartAndPollPerProvider(t *testing.T) {
-	for _, provider := range []string{"115", "guangya", "pikpak"} {
+	for _, provider := range []string{"115", "guangya", "pikpak", "gdrive"} {
 		t.Run(provider, func(t *testing.T) {
 			stub := &loginStub{}
 			router := panLoginRouter(stub)

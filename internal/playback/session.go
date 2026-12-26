@@ -54,6 +54,11 @@ func (service *Service) createSession(source domain.LibrarySource, authVersion u
 			session.proxySegments = true
 		}
 	}
+	// Drive download URLs require the account bearer token, so the browser
+	// cannot be redirected to them.
+	if source.Provider == "gdrive" {
+		session.proxySegments = true
+	}
 	result := Playback{ID: session.id, Source: source, Sources: make([]MediaSource, 0, len(specs))}
 	for _, spec := range specs {
 		address, err := url.Parse(spec.address)

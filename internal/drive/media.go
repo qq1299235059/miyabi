@@ -41,7 +41,7 @@ func mediaUserAgentScoped(sess MediaSession) bool {
 		return true
 	}
 	switch sourced.Source().Provider {
-	case ProviderGuangya, ProviderPikPak:
+	case ProviderGuangya, ProviderPikPak, ProviderGDrive:
 		return false
 	default:
 		return true

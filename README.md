@@ -2,7 +2,7 @@
 
 A one-stop Jav management platform.
 
-Miyabi supports direct integration with 115, Guangya, PikPak, and local media for scraping and subscriptions, and can also serve as an underlying service for Emby / Jellyfin.
+Miyabi supports direct integration with 115, Guangya, PikPak, Google Drive, and local media for scraping and subscriptions, and can also serve as an underlying service for Emby / Jellyfin.
 
 [Telegram Channel](https://t.me/miyabi_cn) | [中文](README_CN.md)
 
@@ -66,11 +66,29 @@ All settings are configured through environment variables. Defaults are used whe
 | `MIYABI_LISTEN`          | HTTP listen address                                                     | `:8080`                                               |
 | `MIYABI_DATA_DIR`        | SQLite and image cache directory                                        | `/app/data` in the container, `./data` for the binary |
 | `MIYABI_EMBY_DIR`        | STRM and media export directory shared by Emby and Jellyfin             | `$MIYABI_DATA_DIR/emby`                               |
+| `MIYABI_GDRIVE_CLIENT_ID` | Google Cloud OAuth client ID for Google Drive                        | Empty; Google Drive login stays unavailable           |
+| `MIYABI_GDRIVE_CLIENT_SECRET` | Google Cloud OAuth client secret. Required for a Web application client | Empty                                            |
+| `MIYABI_GDRIVE_REDIRECT_URI` | Exact OAuth redirect URI registered on that client                   | Empty; must match the Google Cloud client             |
 
 If deployed behind a reverse proxy such as nginx, set `MIYABI_TRUSTED_PROXIES` to the IP used by the proxy to connect to Miyabi so client IPs are identified correctly.
 
 > [!NOTE]
 > Emby and Jellyfin settings (STRM/metadata output directory, server address, API key, library path, etc.) and the Miyabi external service address are configured in the Web UI under Settings → Output Targets after startup; when the external address is left empty it is inferred from the listen port and LAN IP. The default output directory is `/app/data/emby` (host: `/path/to/data/emby`); mount it into the Emby and Jellyfin containers as a media library. The Emby/Jellyfin **Preload media info** switch is off by default; enable it when server deployments fetch raw media slowly.
+
+## Google Drive
+
+Google Drive is a library source: connect an account, mount folders, scan and scrape files already stored there, play them, and export STRM for Emby / Jellyfin. Google Drive has no magnet offline download, so Miyabi does not offer Drive as a download target.
+
+This repository does not include a Google OAuth client. Create your own:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**.
+2. Configure the OAuth consent screen. While the app is in testing, add the Google accounts that will sign in. The scope used is `https://www.googleapis.com/auth/drive.readonly` (see and download Drive files). That scope is restricted; a published app that serves other users needs Google's verification. Personal or testing use can stay in testing mode.
+3. Create an OAuth client of type **Web application**. Do not use **TVs and Limited Input devices**: that device flow rejects `drive.readonly`.
+4. Add an authorized redirect URI that exactly matches the URI Miyabi will send, for example `http://127.0.0.1:8080/api/pan/gdrive/oauth/callback`. If you open Miyabi by another host or port, register that URI instead.
+5. Set `MIYABI_GDRIVE_CLIENT_ID`, `MIYABI_GDRIVE_CLIENT_SECRET`, and `MIYABI_GDRIVE_REDIRECT_URI`, then restart Miyabi.
+6. In Settings → Storage sources, add a Google Drive source and sign in. Open the Google authorization page (or scan the QR code), approve access, then mount the folders that contain the videos.
+
+Drive does not issue a public CDN link for a private file. Playback and STRM are relayed through Miyabi with the account token, so the Miyabi host carries that video traffic. Google Docs, Sheets, and Drive shortcuts are skipped during listing. Shared drives appear as folders at the Drive root.
 
 ## FAQ
 

@@ -78,7 +78,7 @@ export function DownloadSection() {
   )
   const disabled = settings.isLoading || settings.isError || update.isPending
   const targets = (panAccounts.data ?? []).flatMap(status =>
-    status.connected && status.account
+    status.connected && status.account && status.provider !== 'gdrive'
       ? (status.directories ?? []).map(directory => ({
           value: `${status.account!.id}\u0000${directory.id}`,
           accountID: status.account!.id,

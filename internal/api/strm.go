@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"crypto/subtle"
+	"io"
 	"log/slog"
 	"net/http"
 
@@ -41,6 +42,27 @@ func strmStreamHandler(relay STRMRelay) gin.HandlerFunc {
 		stream, err := relay.Resolve(c.Request.Context(), uri.FileID, c.Request.UserAgent())
 		if err != nil {
 			c.Error(err)
+			return
+		}
+		if proxied, ok := stream.(strm.ProxiedStream); ok && proxied.NeedsProxy() {
+			response, openErr := proxied.Open(c.Request.Context(), c.Request.Method, c.Request.Header)
+			if openErr != nil {
+				c.Error(openErr)
+				return
+			}
+			defer response.Body.Close()
+			for _, name := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"} {
+				if value := response.Header.Get(name); value != "" {
+					c.Header(name, value)
+				}
+			}
+			c.Status(response.StatusCode)
+			if c.Request.Method != http.MethodHead {
+				_, _ = c.Writer.Write(nil)
+				if _, copyErr := io.Copy(c.Writer, response.Body); copyErr != nil {
+					c.Error(copyErr)
+				}
+			}
 			return
 		}
 		if c.Request.Method == http.MethodHead {

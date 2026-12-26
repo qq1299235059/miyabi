@@ -39,10 +39,21 @@ type Stream interface {
 	Probe(ctx context.Context, headers http.Header) (*http.Response, error)
 }
 
+// ProxiedStream is implemented when the resolved URL cannot be handed to the
+// player directly, because fetching it requires the account credential.
+type ProxiedStream interface {
+	Stream
+	NeedsProxy() bool
+	Open(ctx context.Context, method string, headers http.Header) (*http.Response, error)
+}
+
+func (stream *resolvedStream) NeedsProxy() bool { return stream.proxy }
+
 type resolvedStream struct {
 	url       string
 	accountID string
 	relay     *Relay
+	proxy     bool
 }
 
 func (stream *resolvedStream) URL() string { return stream.url }
@@ -109,7 +120,15 @@ func (relay *Relay) Resolve(ctx context.Context, fileID, userAgent string) (_ St
 	if err != nil {
 		return nil, err
 	}
-	return &resolvedStream{url: address, accountID: source.AccountID, relay: relay}, nil
+	return &resolvedStream{url: address, accountID: source.AccountID, relay: relay, proxy: source.Provider == drive.ProviderGDrive}, nil
+}
+
+// Open streams a proxied Drive file through the account that owns it.
+func (stream *resolvedStream) Open(ctx context.Context, method string, headers http.Header) (*http.Response, error) {
+	if !stream.proxy {
+		return nil, errors.New("stream does not require a credentialed proxy")
+	}
+	return stream.relay.drive.OpenMediaFor(ctx, stream.accountID, method, stream.url, headers)
 }
 
 // streamAddress picks the direct download URL, then the best transcoded stream.

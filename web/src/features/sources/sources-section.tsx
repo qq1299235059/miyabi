@@ -55,7 +55,8 @@ const KIND_LABELS: Record<SourceKind, string> = {
   local: '本地目录',
   '115': providerName('115'),
   guangya: providerName('guangya'),
-  pikpak: providerName('pikpak')
+  pikpak: providerName('pikpak'),
+  gdrive: providerName('gdrive')
 }
 
 const KIND_ORDER: readonly SourceKind[] = SOURCE_KINDS

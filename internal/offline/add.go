@@ -9,6 +9,7 @@ import (
 	"github.com/ppxb/miyabi/internal/codeid"
 	"github.com/ppxb/miyabi/internal/domain"
 	"github.com/ppxb/miyabi/internal/domain/download"
+	"github.com/ppxb/miyabi/internal/drive"
 	"github.com/ppxb/miyabi/internal/ent"
 	"github.com/ppxb/miyabi/internal/ent/offlinedownload"
 	"github.com/ppxb/miyabi/internal/pan"
@@ -104,6 +105,9 @@ func (service *Service) addForAccount(ctx context.Context, accountID, directoryI
 			message = "所选媒体目录未挂载或已被移除"
 		}
 		return domain.OfflineSubmission{}, domain.E(domain.KindInvalid, message, nil)
+	}
+	if source.Provider == drive.ProviderGDrive {
+		return domain.OfflineSubmission{}, domain.E(domain.KindInvalid, "Google Drive 不支持磁力离线下载", nil)
 	}
 	sess, err := service.drive.OpenSource(ctx, source)
 	if err != nil {

@@ -111,13 +111,18 @@ export function MovieMagnets({
     ? []
     : (panAccounts.data ?? []).flatMap(status =>
         status.connected && status.account
-          ? (status.directories ?? []).map(directory => ({
-              id: status.account!.id,
-              directoryID: directory.id,
-              name: status.account!.name || status.account!.id,
-              directory: directory.path || directory.name,
-              provider: panProvider(status.provider)
-            }))
+          ? (status.directories ?? []).flatMap(directory => {
+              const provider = panProvider(status.provider)
+              // Google Drive has no magnet offline download.
+              if (provider === 'gdrive') return []
+              return [{
+                id: status.account!.id,
+                directoryID: directory.id,
+                name: status.account!.name || status.account!.id,
+                directory: directory.path || directory.name,
+                provider
+              }]
+            })
           : []
       )
   const hasAccounts = (panAccounts.data?.length ?? 0) > 0

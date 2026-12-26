@@ -91,6 +91,20 @@ func TestReplaceRejectsDuplicateEnabledCloudAccount(t *testing.T) {
 	}
 }
 
+func TestReplaceAcceptsGDriveSource(t *testing.T) {
+	ctx := t.Context()
+	service := newTestService(t, nil)
+	saved, err := service.Replace(ctx, []Source{
+		{Kind: KindGDrive, Name: "Google Drive", Enabled: true, Config: map[string]string{"account_id": "drive-user"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved) != 1 || saved[0].Kind != KindGDrive {
+		t.Fatalf("saved = %+v", saved)
+	}
+}
+
 func TestReplaceAcceptsPikPakSource(t *testing.T) {
 	ctx := t.Context()
 	service := newTestService(t, nil)

@@ -24,6 +24,9 @@ func TestNewRegistersPikPakClient(t *testing.T) {
 	if _, ok := d.providerClient(ProviderPikPak); !ok {
 		t.Fatal("pikpak client was not registered")
 	}
+	if _, ok := d.providerClient(ProviderGDrive); !ok {
+		t.Fatal("gdrive client was not registered")
+	}
 }
 
 func TestFilesForRoutesToAccountProvider(t *testing.T) {

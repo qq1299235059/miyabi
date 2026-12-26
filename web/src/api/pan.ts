@@ -69,7 +69,8 @@ type PanLoginStatus = {
 const loginProviderConfig: Record<LoginProvider, { pollInterval: number }> = {
   '115': { pollInterval: 1500 },
   guangya: { pollInterval: 2000 },
-  pikpak: { pollInterval: 2000 }
+  pikpak: { pollInterval: 2000 },
+  gdrive: { pollInterval: 2000 }
 }
 
 function loginPath(provider: LoginProvider) {

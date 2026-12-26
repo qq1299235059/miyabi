@@ -24,6 +24,7 @@ const SOURCE_OPTIONS = [
   { value: '115', label: providerLabel('115') },
   { value: 'guangya', label: providerLabel('guangya') },
   { value: 'pikpak', label: providerLabel('pikpak') },
+  { value: 'gdrive', label: providerLabel('gdrive') },
   { value: 'local', label: '本地' }
 ] as const
 

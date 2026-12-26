@@ -84,6 +84,11 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	authAPI.GET("/config", accessConfigHandler(deps.Access))
 	authAPI.POST("/login", accessLoginHandler(deps.Access, loginLimiter))
 
+	// Google redirects the browser here after consent. The OAuth state binds
+	// the callback to the login started in the UI, so this route stays outside
+	// the access gate: a phone that scanned the QR may not have the session cookie.
+	api.GET("/pan/gdrive/oauth/callback", gdriveOAuthCallbackHandler(deps.Drive))
+
 	// Local media for external players (no session cookie) and the built-in
 	// player; uses the same token/session policy as the STRM relay.
 	media := api.Group("", strmAuthMiddleware(deps.STRMToken, deps.Access))

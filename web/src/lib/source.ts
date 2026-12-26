@@ -1,4 +1,4 @@
-export const PAN_PROVIDERS = ['115', 'guangya', 'pikpak'] as const
+export const PAN_PROVIDERS = ['115', 'guangya', 'pikpak', 'gdrive'] as const
 export type PanProvider = (typeof PAN_PROVIDERS)[number]
 
 export const SOURCE_KINDS = ['local', ...PAN_PROVIDERS] as const
@@ -7,13 +7,15 @@ export type SourceKind = (typeof SOURCE_KINDS)[number]
 const providerInfo: Record<PanProvider, { label: string; name: string }> = {
   '115': { label: '115', name: '115 网盘' },
   guangya: { label: '光鸭', name: '光鸭云盘' },
-  pikpak: { label: 'PikPak', name: 'PikPak' }
+  pikpak: { label: 'PikPak', name: 'PikPak' },
+  gdrive: { label: 'Google Drive', name: 'Google Drive' }
 } as const
 
 /** Normalizes the backend's provider string to a known pan provider. */
 export function panProvider(provider?: string): PanProvider {
   if (provider === 'guangya') return 'guangya'
   if (provider === 'pikpak') return 'pikpak'
+  if (provider === 'gdrive') return 'gdrive'
   return '115'
 }
 

@@ -12,6 +12,7 @@ import {
   type LoginProvider,
   type LoginSession
 } from '@/api/pan'
+import { describeApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import {
@@ -45,6 +46,14 @@ const loginConfig = {
     description: '请使用 PikPak App 扫码，并在手机上确认登录。',
     expiredMessage: '二维码已过期，请重新获取。',
     canceledMessage: '已取消授权或会话已被替换，请重新扫码。',
+    refreshExpired: false,
+    qrImage: false
+  },
+  gdrive: {
+    title: '登录 Google Drive',
+    description: '请打开 Google 授权页，登录并允许 Miyabi 只读访问云端硬盘。完成后回到此页。',
+    expiredMessage: '授权已过期，请重新获取。',
+    canceledMessage: '已取消授权或会话已被替换，请重新登录。',
     refreshExpired: false,
     qrImage: false
   }
@@ -111,6 +120,7 @@ export function QrLoginDialog({
           session={login.data}
           pending={login.isPending}
           failed={login.isError}
+          failure={login.error}
           onRetry={retryLogin}
           onAuthorized={completeLogin}
         />
@@ -124,6 +134,7 @@ function LoginContent({
   session,
   pending,
   failed,
+  failure,
   onRetry,
   onAuthorized
 }: {
@@ -131,6 +142,7 @@ function LoginContent({
   session?: LoginSession
   pending: boolean
   failed: boolean
+  failure?: unknown
   onRetry: () => void
   onAuthorized: (accountID: string) => void
 }) {
@@ -173,11 +185,11 @@ function LoginContent({
     onRetryEvent()
   }, [config.refreshExpired, state, session?.id])
 
-  let message = '等待扫码'
+  let message = provider === 'gdrive' ? '等待 Google 授权' : '等待扫码'
   if (pending) {
-    message = '正在获取二维码…'
+    message = provider === 'gdrive' ? '正在准备 Google 授权…' : '正在获取二维码…'
   } else if (failed) {
-    message = '二维码获取失败，请检查后端服务和网络后重试。'
+    message = provider === 'gdrive' ? describeApiError(failure) : '二维码获取失败，请检查后端服务和网络后重试。'
   } else if (exhausted) {
     message = '登录未完成，请重新获取二维码。'
   } else if (state === 'expired') {
@@ -235,10 +247,20 @@ function LoginContent({
         {state === 'scanned' ? <CheckCircle2Icon className="size-4 shrink-0 text-success" /> : null}
         {message}
       </p>
+      {provider === 'gdrive' && showQR && session ? (
+        <a
+          href={session.qr_code_url}
+          target="_blank"
+          rel="noreferrer"
+          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          打开 Google 授权页
+        </a>
+      ) : null}
       {needsRetry && !pending ? (
         <Button type="button" variant="outline" onClick={onRetry}>
           <RefreshCwIcon data-icon="inline-start" />
-          重新获取二维码
+          {provider === 'gdrive' ? '重新获取授权' : '重新获取二维码'}
         </Button>
       ) : null}
     </div>

@@ -23,6 +23,7 @@ const (
 	Kind115     Kind = "115"
 	KindGuangya Kind = "guangya"
 	KindPikPak  Kind = "pikpak"
+	KindGDrive  Kind = "gdrive"
 )
 
 // Source is a configurable storage location (a local folder or a cloud drive).
@@ -190,7 +191,7 @@ func (s *Service) LibrarySources(ctx context.Context) ([]domain.LibrarySource, e
 			continue
 		}
 		kind := string(src.Kind)
-		if kind != string(Kind115) && kind != string(KindGuangya) && kind != string(KindPikPak) {
+		if !cloudKind(Kind(kind)) {
 			continue
 		}
 		accountID := strings.TrimSpace(src.Config["account_id"])
@@ -273,13 +274,17 @@ func normalizeSource(src *Source) {
 // mounted account twice. Disabled rows do not reach the library, and different
 // providers may reuse an account id.
 func cloudAccountKey(src Source) string {
-	if !src.Enabled || (src.Kind != Kind115 && src.Kind != KindGuangya && src.Kind != KindPikPak) {
+	if !src.Enabled || !cloudKind(src.Kind) {
 		return ""
 	}
 	if accountID := strings.TrimSpace(src.Config["account_id"]); accountID != "" {
 		return string(src.Kind) + "|" + accountID
 	}
 	return ""
+}
+
+func cloudKind(kind Kind) bool {
+	return kind == Kind115 || kind == KindGuangya || kind == KindPikPak || kind == KindGDrive
 }
 
 func validate(src Source) error {
@@ -304,7 +309,7 @@ func validate(src Source) error {
 		if !info.IsDir() {
 			return domain.E(domain.KindInvalid, fmt.Sprintf("路径不是目录：%s", path), nil)
 		}
-	case Kind115, KindGuangya, KindPikPak:
+	case Kind115, KindGuangya, KindPikPak, KindGDrive:
 		// Cloud sources are authenticated separately; nothing to validate here.
 	default:
 		return domain.E(domain.KindInvalid, "未知的存储源类型", nil)

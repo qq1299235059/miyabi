@@ -18,14 +18,15 @@ type DriveManager interface {
 	FilesFor(context.Context, string, string, int) (pan.FilePage, error)
 	SetMountsForAccount(context.Context, string, []string) ([]domain.LibraryDirectory, error)
 	ClearDirectoryForAccount(context.Context, string) error
+	CompleteGDriveOAuth(context.Context, string, string, string) error
 }
 
 type panLoginStartURI struct {
-	Provider string `uri:"provider" binding:"required,oneof=115 guangya pikpak"`
+	Provider string `uri:"provider" binding:"required,oneof=115 guangya pikpak gdrive"`
 }
 
 type panLoginURI struct {
-	Provider string `uri:"provider" binding:"required,oneof=115 guangya pikpak"`
+	Provider string `uri:"provider" binding:"required,oneof=115 guangya pikpak gdrive"`
 	ID       string `uri:"id" binding:"required,uuid4"`
 }
 

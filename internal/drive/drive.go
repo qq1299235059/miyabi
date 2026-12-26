@@ -8,6 +8,7 @@ import (
 
 	"github.com/ppxb/miyabi/internal/domain"
 	"github.com/ppxb/miyabi/internal/ent"
+	"github.com/ppxb/miyabi/internal/gdrive"
 	"github.com/ppxb/miyabi/internal/guangya"
 	"github.com/ppxb/miyabi/internal/netx"
 	"github.com/ppxb/miyabi/internal/pan"
@@ -23,6 +24,7 @@ const (
 	Provider115     = "115"
 	ProviderGuangya = "guangya"
 	ProviderPikPak  = "pikpak"
+	ProviderGDrive  = "gdrive"
 
 	accountCommitShards = 64
 )
@@ -113,6 +115,7 @@ func New(_ context.Context, db *ent.Client, proxy *netx.ProxyManager) (*Drive, e
 		Provider115:     newQRProvider(pan.New()),
 		ProviderGuangya: newGuangyaProvider(guangya.New()),
 		ProviderPikPak:  newPikPakProvider(pikpak.New(proxy)),
+		ProviderGDrive:  newGDriveProvider(gdrive.New(gdrive.LoadConfig(), proxy)),
 	}), nil
 }
 
@@ -236,13 +239,62 @@ func (d *Drive) Commit(ctx context.Context, fn func(tx *ent.Tx) error) error {
 	})
 }
 
+// authorizedMedia is implemented by providers whose download URLs require the
+// account bearer token. Google Drive has no public CDN URL for a private file.
+type authorizedMedia interface {
+	OpenAuthorizedMedia(context.Context, string, string, string, http.Header) (*http.Response, error)
+}
+
 // OpenMediaFor streams media through the client that owns accountID.
 func (d *Drive) OpenMediaFor(ctx context.Context, accountID, method, address string, headers http.Header) (*http.Response, error) {
 	record, err := d.accountRecord(ctx, accountID)
 	if err != nil {
 		return nil, err
 	}
-	return d.OpenMediaByProvider(ctx, record.Provider, method, address, headers)
+	client, ok := d.providerClient(record.Provider)
+	if !ok {
+		return nil, domain.E(domain.KindInvalid, "存储账号的来源不受支持", nil)
+	}
+	auth, needsToken := client.(authorizedMedia)
+	if !needsToken {
+		return client.OpenMedia(ctx, method, address, headers)
+	}
+	token, err := d.mediaAccessToken(ctx, accountID, record)
+	if err != nil {
+		return nil, err
+	}
+	response, err := auth.OpenAuthorizedMedia(ctx, token, method, address, headers)
+	if err != pan.ErrUnauthorized {
+		return response, err
+	}
+	if refreshErr := d.refreshAccountTokens(ctx, accountID); refreshErr != nil {
+		return nil, refreshErr
+	}
+	record, err = d.accountRecord(ctx, accountID)
+	if err != nil {
+		return nil, err
+	}
+	return auth.OpenAuthorizedMedia(ctx, record.Tokens.AccessToken, method, address, headers)
+}
+
+func (d *Drive) mediaAccessToken(ctx context.Context, accountID string, record accountRecord) (string, error) {
+	if record.Tokens.AccessToken == "" {
+		return "", pan.ErrUnauthorized
+	}
+	if !record.Tokens.ExpiresAt.IsZero() && time.Until(record.Tokens.ExpiresAt) <= 30*time.Second {
+		if err := d.refreshAccountTokens(ctx, accountID); err != nil {
+			return "", err
+		}
+		next, err := d.accountRecord(ctx, accountID)
+		if err != nil {
+			return "", err
+		}
+		if next.Tokens.AccessToken == "" {
+			return "", pan.ErrUnauthorized
+		}
+		return next.Tokens.AccessToken, nil
+	}
+	return record.Tokens.AccessToken, nil
 }
 
 // OpenMediaByProvider streams media through a provider resolved by the caller.

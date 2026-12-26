@@ -102,7 +102,7 @@ type Page struct {
 type BrowseFilter struct {
 	Query        string
 	Sort         string // "recent" (default), "rating", "release"
-	Source       string // "" (all), "115", "guangya", "pikpak", "local"
+	Source       string // "" (all), "115", "guangya", "pikpak", "gdrive", "local"
 	ScrapeStatus string // "" (all), "done", "pending", "failed"
 	HighRated    bool
 	ActorNames   []string
@@ -792,7 +792,7 @@ func normalizeSort(value string) string {
 
 func normalizeSource(value string) string {
 	switch value {
-	case "115", "guangya", "pikpak", "local":
+	case "115", "guangya", "pikpak", "gdrive", "local":
 		return value
 	default:
 		return ""
